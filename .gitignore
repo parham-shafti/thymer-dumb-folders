@@ -1,0 +1,10 @@
+.DS_Store
+
+# Internal working notes: workspace guids, deploy recipes, session context.
+HANDOVER.md
+
+# Assets: ship only what the README uses. Source recordings and raw
+# screenshots stay local.
+Assets/*
+!Assets/demo.gif
+!Assets/manager.png
