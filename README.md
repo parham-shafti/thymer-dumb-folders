@@ -65,17 +65,6 @@ Thymer has no folder API, and each sidebar section is one flat list, so folders 
 - **Anchors survive drags.** A folder remembers the row above it *and* the one below it. If one of them is the row you just dragged, the other decides where the header sits. When a row is dropped into the gap a header occupies (the one genuinely ambiguous case), the side is settled by where you pointed, judged against the header's position at the moment you released.
 - **Headers are re-asserted from a `MutationObserver`.** The sidebar rebuilds itself with `innerHTML = ""` whenever its item list changes; the observer's callback runs before the next paint, so headers reappear in the same frame with no flash.
 
-## Performance
-
-Measured in the running app, per DOM mutation:
-
-| Event | Cost |
-| --- | --- |
-| Anything outside the sidebar (typing, panels, sync) | ~0.02 ms, one containment check |
-| A change to the sidebar list | ~0.03 ms, a full re-render |
-
-A frame at 60fps is 16.7 ms, so both are noise. The plugin also enforces a hard ceiling of 120 re-renders per second: past it, it backs off and coalesces to one render per frame. That ceiling exists because an early build had a placement bug where two headers at the same position swapped on every render and fed the observer forever, pinning the renderer at 100% CPU. The bug is long fixed; the ceiling stays, so no bug of that shape can make the app unusable.
-
 ## Storage
 
 Folder definitions live in the plugin's own configuration, so they sync with your workspace, and are mirrored to `localStorage` with a revision stamp because pushing plugin code can roll the configuration back to an older snapshot. Fold state is `localStorage` only: saving configuration reloads the whole plugin, which is far too heavy for a fold toggle.
