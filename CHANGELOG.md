@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.1 — 2026-08-30
+
+- **Fixed: the whole app could flicker when two clients were open.** Folder anchors are synced, but each client computes them from its own sidebar, and two clients can see different row sets or a different order. Each side then "corrected" the other's anchors on every reload, and every save reloads the plugin on every client: an endless config ping-pong that showed as sidebar and app-wide flicker until the plugin was toggled off. Re-anchoring now leaves anchors alone when they already resolve to exactly where the header stands; only a local drop, or a header standing somewhere its anchors do not resolve to, writes new ones.
+
 ## v1.0.0 — 2026-08-13
 
 First public release.

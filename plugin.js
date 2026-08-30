@@ -776,6 +776,19 @@ class Plugin extends AppPlugin {
 		return y > mid ? mi : gap;
 	}
 
+	/** Where the stored anchors ALONE put a folder: `_gapOf` without the drag
+	 *  freeze and without drop attribution. Used by `_reanchor` to tell a real
+	 *  move from another client's representation of the same position. */
+	_plainGap(folder, guids) {
+		const pi = folder.prevGuid ? guids.indexOf(folder.prevGuid) : -1;
+		const ni = folder.nextGuid ? guids.indexOf(folder.nextGuid) : -1;
+		if (pi < 0 && ni < 0) return folder.prevGuid || folder.nextGuid ? null : 0;
+		if (pi >= 0 && ni < 0) return pi + 1;
+		if (pi < 0 && ni >= 0) return ni;
+		if (ni === pi + 1) return ni;
+		return ni;
+	}
+
 	_gapOf(folder, guids) {
 		if (this._frozen) {
 			const frozen = this._frozenGap(folder, guids);
@@ -1081,6 +1094,15 @@ class Plugin extends AppPlugin {
 	}
 
 	_reanchor(active) {
+		const list = this._list();
+		const rowsBySec = list ? this._rowsBySec(list) : { coll: [], pins: [] };
+		const guidsBySec = {
+			coll: rowsBySec.coll.map((r) => r.guid),
+			pins: rowsBySec.pins.map((r) => r.guid),
+		};
+		/* A drop the user made HERE must always be written back as fresh
+		   anchors — that is the whole point of re-anchoring. */
+		const localEdit = this._dropGuid !== null;
 		let changed = false;
 		for (const { folder } of active) {
 			const header = this._headers.get(folder.id);
@@ -1092,9 +1114,28 @@ class Plugin extends AppPlugin {
 			let next = null;
 			node = header.nextElementSibling;
 			while (node) { if (node.matches(sel)) { next = node.getAttribute('data-guid'); break; } node = node.nextElementSibling; }
-			if (prev !== folder.prevGuid || next !== folder.nextGuid) {
-				folder.prevGuid = prev; folder.nextGuid = next; changed = true;
+			if (prev === folder.prevGuid && next === folder.nextGuid) continue;
+			if (!localEdit) {
+				/* Anchors are SYNCED, but each client computes them from its own
+				   sidebar, and two clients can see different row sets or even a
+				   different order (hidden rows, a stale window, a phone). Another
+				   client's anchors then name different neighbours for the SAME
+				   position — and rewriting them here fed a save the other client
+				   rewrote right back: an endless config ping-pong in which every
+				   save reloads the plugin on every client (the 2026-08-27
+				   "whole app flickers"). So without a local drop, only a header
+				   that stands somewhere its stored anchors do NOT resolve to is
+				   a real change; a representation-only difference is left alone. */
+				const guids = guidsBySec[this._secOf(folder)];
+				const plain = this._plainGap(folder, guids);
+				if (plain !== null) {
+					const g = Math.max(0, Math.min(guids.length, plain));
+					const expPrev = g > 0 ? guids[g - 1] : null;
+					const expNext = g < guids.length ? guids[g] : null;
+					if (prev === expPrev && next === expNext) continue;
+				}
 			}
+			folder.prevGuid = prev; folder.nextGuid = next; changed = true;
 		}
 		/* The drop has been resolved into fresh anchors; forget it. */
 		this._dropGuid = null;

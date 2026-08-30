@@ -1,6 +1,6 @@
 {
 	"ver": 1,
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"name": "Dumb Folders",
 	"icon": "ti-folder",
 	"description": "Group your sidebar under foldable, renameable folders with their own icons, in both the Collections list and Pins. Native drag-to-reorder keeps working, and folded folders become a single icon with a flyout in the collapsed rail."
